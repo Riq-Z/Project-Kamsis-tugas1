@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kriptografi - CBC Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="display.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>🔐 <span class="title-text">Aplikasi Kriptografi</span></h2>
+            <p>Cipher Block Chaining (CBC)</p>
+        </div>
+        
+        <div class="input-group">
+            <label>🔑 Kunci Rahasia (Secret Key):</label>
+            <div class="password-container">
+                <input type="password" id="secretKey" placeholder="Minimal 4 karakter, maksimal 8..." maxlength="8" oninput="resetOutput('key')">
+                <button type="button" id="togglePassword" onclick="togglePasswordVisibility()" title="Tampilkan/Sembunyikan Kunci">
+                    <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="url(#eyeGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <defs>
+                            <linearGradient id="eyeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#0ea5e9" />
+                                <stop offset="100%" stop-color="#a855f7" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" id="btnModeEnc" onclick="pilihMode('enc')">🔒 Mode Enkripsi</button>
+            <button class="tab-btn" id="btnModeDec" onclick="pilihMode('dec')">🔓 Mode Dekripsi</button>
+        </div>
+
+        <div id="modeEnc" class="mode-content active">
+            <label>📝 Masukkan Teks Asli (Plaintext):</label>
+            <div class="textarea-container">
+                <textarea id="inputTextPlain" rows="3" placeholder="Ketik teks yang ingin dienkripsi di sini..." oninput="handleTextInput('enc')"></textarea>
+                <button id="btnHapusTeksEnc" class="btn-hapus-teks" style="display: none;" onclick="hapusTeks('enc')" title="Hapus Teks">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="url(#trashGrad)" stroke="none">
+                        <defs>
+                            <linearGradient id="trashGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#f87171" />
+                                <stop offset="100%" stop-color="#ef4444" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <label style="margin-top: 15px;">📁 Upload File (Opsional):</label>
+            <div class="file-upload-wrapper">
+                <label id="fileUploadWrapperEnc" class="custom-file-upload">
+                    <input type="file" id="fileInput" accept=".txt, image/png, image/jpeg, image/gif">
+                    <div class="upload-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </div>
+                    <span class="upload-title" id="uploadTitleEnc">Pilih file atau drag & drop di sini</span>
+                    <span class="upload-subtitle" id="uploadSubtitleEnc">Format .txt, .png, .jpg, .gif</span>
+                </label>
+                <button id="btnHapusFile" onclick="hapusFile()" class="btn-danger" style="display: none;">🗑️ Hapus File</button>
+            </div>
+            
+            <div id="inputPreviewContainer" class="preview-box" style="display: none;">
+                <label style="font-size: 0.8em; color: var(--text-muted);">🖼️ Preview Gambar:</label>
+                <img id="inputImagePreview" src="" alt="Preview Input">
+                <div id="inputImageMeta" class="image-meta"></div>
+            </div>
+
+            <button class="btn-primary" onclick="prosesEnkripsi()" style="margin-top: 20px;">🔒 Enkripsi Teks</button>
+        </div>
+
+        <div id="modeDec" class="mode-content">
+            <label>🧩 Masukkan Teks Terenkripsi (Ciphertext):</label>
+            <div class="textarea-container">
+                <textarea id="inputCiphertext" rows="3" placeholder="Tempel (Paste) teks terenkripsi di sini..." oninput="handleTextInput('dec')"></textarea>
+                <button id="btnHapusTeksDec" class="btn-hapus-teks" style="display: none;" onclick="hapusTeks('dec')" title="Hapus Teks">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="url(#trashGradDec)" stroke="none">
+                        <defs>
+                            <linearGradient id="trashGradDec" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#f87171" />
+                                <stop offset="100%" stop-color="#ef4444" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <label style="margin-top: 15px;">📁 Upload File Terenkripsi (Opsional):</label>
+            <div class="file-upload-wrapper">
+                <label id="fileUploadWrapperDec" class="custom-file-upload">
+                    <input type="file" id="fileInputDec" accept=".txt">
+                    <div class="upload-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </div>
+                    <span class="upload-title" id="uploadTitleDec">Pilih file terenkripsi atau drag & drop di sini</span>
+                    <span class="upload-subtitle" id="uploadSubtitleDec">Format .txt</span>
+                </label>
+                <button id="btnHapusFileDec" onclick="hapusFileDec()" class="btn-danger" style="display: none;">🗑️ Hapus File</button>
+            </div>
+
+            <button class="btn-secondary" onclick="prosesDekripsi()" style="margin-top: 20px;">🔓 Dekripsi Teks</button>
+        </div>
+
+        <hr style="border: 1px solid var(--border-color); margin: 30px 0;">
+
+        <div id="statusBox" class="status-box" style="display: none;"></div>
+
+        <div id="outputArea" style="display: none;">
+            <div id="textResultArea">
+                <label>📄 Hasil Output:</label>
+                <textarea id="outputText" rows="4" readonly></textarea>
+                
+                <div class="output-buttons" id="textOutputButtons" style="display: none;">
+                    <button class="btn-copy" onclick="salinTeks()">📋 Salin Teks</button>
+                    <button class="btn-download-txt" onclick="unduhTeks()">⬇️ Unduh (.txt)</button>
+                </div>
+            </div>
+
+            <div id="imageContainer" class="image-preview-container" style="display:none;">
+                <label>🖼️ Hasil Render Gambar:</label>
+                <div class="image-box">
+                    <img id="outputImage" src="" alt="Hasil Dekripsi Gambar">
+                </div>
+                <div id="outputImageMeta" class="image-meta"></div>
+                <button id="btnDownloadImg" class="btn-success" onclick="unduhGambar()">⬇️ Unduh Gambar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p id="loadingText">Sedang memproses...</p>
+    </div>
+
+    <script src="cipher.js"></script>
+</body>
+</html>
