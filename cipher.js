@@ -1,4 +1,4 @@
-// Fungsi dasar kriptografi (versi stabil 100%)
+// Fungsi dasar kriptografi
 function xorBlock(blockA, blockB) {
     let result = new Uint8Array(8);
     for (let i = 0; i < 8; i++) {
